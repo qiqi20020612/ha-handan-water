@@ -8,15 +8,16 @@
 
 修复设备关联的 `via_device` 弃用警告，改用真实父设备注册 ID 和 `via_device_id`。在加载实体平台之前注册账户设备，沿用已有设备 ID、自定义名称和实体标识；多账户及新发现水表的归属保持独立。
 
+适配 HA 2026.11–2026.12 的 `DeviceInfo` 数据类。重新配置和保存选项各由 HA 安排一次重载。安装说明增加 HA 2026.11 起内置的 Marketplace 入口。
+
 ## 验证
 
-- HA 2026.10.0、2026.10.1、2026.10.2：每版 78 项完整测试通过，包含真实 SQLite Recorder；2026.10.2 覆盖率 93%。
-- CI 包含三版本矩阵、Ruff、公开文件隐私边界检查、Hassfest、HACS 校验及发布候选包；发布前须确认目标提交全部通过。
+- CI 覆盖 HA 2026.10.0、2026.10.4、2026.11.3、2026.12.2，包含真实 SQLite Recorder 测试、Ruff、公开文件检查、Hassfest、HACS 校验及发布候选包。
 - 安装包仅含集成、文档、图标及元数据，附 SHA256SUMS；公开测试为可重建的合成数据。
 
 ## 安装与已知限制
 
-在 HACS 添加 `https://github.com/qiqi20020612/ha-handan-water`，类别选“集成”；下载并重启后，在设备与服务添加“邯郸供水”。手动安装时只复制 ZIP 内 `custom_components/handan_water` 目录。能源配置和恢复说明见 README。
+在 HA 2026.11 或更新版本，通过「设置 → Marketplace → 从链接添加」添加 [仓库](https://github.com/qiqi20020612/ha-handan-water)。HA 2026.10 通过 HACS 添加同一地址，类型选「集成」。手动安装时复制 ZIP 内 `custom_components/handan_water` 目录。能源配置和恢复说明见 README。
 
 接口 HTTPS 探测曾超时；允许 HTTP 前须明确同意户号及返回资料的明文传输风险。仅验证过一次授权账户无需微信认证，不能保证其他账户或未来策略。所有供水 API 调用只读，不提供缴费、充值或资料修改。
 

@@ -9,9 +9,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api import HandanWaterClient
-from .const import CONF_ACCOUNT, CONF_ALLOW_HTTP, CONF_TRANSPORT
+from .const import CONF_ACCOUNT, CONF_ALLOW_HTTP, CONF_TRANSPORT, DOMAIN, NAME
 from .coordinator import HandanWaterCoordinator
-from .entity import account_device_info
 from .history import History
 from .models import InvalidData, account_identity
 
@@ -37,10 +36,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: HandanWaterConfigEntry) 
     # Platform entity addition is scheduled asynchronously. Register the parent
     # first so every meter can resolve its scoped via_device_id immediately.
     dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, **account_device_info(history.account_key)
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, history.account_key)},
+        name=f"{NAME} 账户 {history.account_key[:8]}",
+        manufacturer=NAME,
+        model="供水账户",
+        entry_type=dr.DeviceEntryType.SERVICE,
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     if hass.state is not CoreState.running:
 
         async def on_start(_event: Event) -> None:
@@ -52,10 +55,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: HandanWaterConfigEntry) 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HandanWaterConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-
-
-async def async_reload_entry(hass: HomeAssistant, entry: HandanWaterConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: HandanWaterConfigEntry) -> None:

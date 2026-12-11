@@ -5,7 +5,7 @@ from typing import Any
 
 import aiohttp
 import probatio as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
@@ -127,7 +127,7 @@ class HandanWaterConfigFlow(ConfigFlow, domain=DOMAIN):
         return HandanWaterOptionsFlow()
 
 
-class HandanWaterOptionsFlow(OptionsFlow):
+class HandanWaterOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)

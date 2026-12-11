@@ -5,9 +5,9 @@
 1. 公共仓库只包含此集成、文档及合成测试数据。不能包含原始 ZIP、HAR、真实户号、openid、姓名/地址/手机号、令牌、真实账务数据或完整原始请求/响应。
 2. 在本地执行 `python3 scripts/prepare_repository.py --repository 你的用户名/仓库名`。脚本只填写本项目 manifest 的 documentation、issue_tracker 和 codeowners，不创建仓库、不推送、不更改 HA。
 3. 设置仓库说明及 `home-assistant`、`hacs` 等 topics，启用 Issues。
-4. 运行测试、Ruff、公开文件检查、Hassfest 和 HACS Action。Tests 工作流在 HA 2026.10.0、.1、.2 上分别执行完整测试；HACS 校验在 push、pull_request 和手动触发时运行。添加到 HACS 自定义仓库，不等于提交到 HACS 默认列表。
-5. 提交遵循 Conventional Commits，例如 `fix: keep valid readings available during recorder failures`。推送后核对 **同一提交** 的三个兼容性任务、Hassfest 和 HACS 全部成功；旧提交的绿色结果不能替代新提交验证。已将 checkout 更新到 Node 24 的官方 v7，消除旧 v4 的 Node 20 弃用警告。
-6. 执行 `python3 scripts/build_release.py`，在 `dist/` 生成 `ha-handan-water-0.1.0.zip` 和 `SHA256SUMS`。它采用白名单，打包集成、README、LICENSE、HACS 元数据、公开说明文档和图标，不扫描下载目录或原始抓包。CI 的 2026.10.2 任务也上传 `release-candidate` artifact；CI 不自动创建标签或发布 Release。
+4. 运行测试、Ruff、公开文件检查、Hassfest 和 HACS Action。Tests 矩阵覆盖最低支持的 HA Core 版本及各受测月份的最新补丁。HACS 校验也适用于 Marketplace，在 push、pull_request 和手动触发时运行。[官方校验说明](https://contributors.home-assistant.io/marketplace/reference/validation/)
+5. 提交须遵循 Conventional Commits，例如 `fix: support Home Assistant 2026.12`。推送后核对目标提交的所有测试任务、Hassfest 和 HACS 校验结果。
+6. 执行 `python3 scripts/build_release.py`，在 `dist/` 生成 `ha-handan-water-0.1.0.zip` 和 `SHA256SUMS`。包内含集成、README、LICENSE、HACS 元数据、公开说明文档和图标。CI 在矩阵的最新版任务中上传 `release-candidate`。
 
 ## v0.1.0 准备状态
 

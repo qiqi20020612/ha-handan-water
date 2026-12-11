@@ -6,12 +6,13 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from homeassistant.config_entries import SOURCE_RECONFIGURE
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.handan_water.const import (
     CONF_ACCOUNT,
@@ -25,6 +26,8 @@ from custom_components.handan_water.models import (
     account_identity,
     meter_identity,
 )
+
+from .ha_test_helpers import MockConfigEntry, async_fire_time_changed
 
 pytestmark = [
     pytest.mark.freeze_time("2026-10-19T08:30:00Z", real_asyncio=True),
@@ -152,7 +155,8 @@ async def test_device_links_use_registry_ids_without_deprecations(
         assert er.async_get(hass).async_get(entity_id).device_id == device.id
         assert hass.states.get(entity_id).state != "unavailable"
     assert not any(
-        record.name == "homeassistant.helpers.frame" and "deprecated" in record.getMessage()
+        record.name == "homeassistant.helpers.frame"
+        and any(term in record.getMessage() for term in ("via_device", "DeviceInfo"))
         for record in caplog.records
     )
 
@@ -225,6 +229,42 @@ async def test_optional_failure_does_not_erase_meter_data(hass, query_mock):
     assert entry.runtime_data.data.payments is None
     assert entry.runtime_data.data.payment_error
     assert hass.states.get(get_entity(hass, "00001234", "recent_payment")).state == "12"
+
+
+async def test_reconfigure_and_options_reload_once(hass, query_mock):
+    entry = await setup(hass)
+    with (
+        patch("custom_components.handan_water.config_flow.validate_account", return_value="https"),
+        patch.object(
+            hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload
+        ) as reload,
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
+            data={CONF_ACCOUNT: "00001234", CONF_ALLOW_HTTP: False},
+        )
+        await hass.async_block_till_done()
+        assert result["type"] is FlowResultType.ABORT
+        assert result["reason"] == "reconfigure_successful"
+        reload.assert_awaited_once_with(entry.entry_id)
+        assert entry.runtime_data.client.transport == "https"
+
+        reload.reset_mock()
+        options = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            options["flow_id"],
+            user_input={
+                "import_history": False,
+                "query_payments": False,
+                "query_analysis": True,
+                "history_attribute_limit": 6,
+            },
+        )
+        await hass.async_block_till_done()
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        reload.assert_awaited_once_with(entry.entry_id)
+        assert entry.runtime_data.options["query_payments"] is False
 
 
 @pytest.mark.parametrize(

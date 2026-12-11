@@ -1,6 +1,10 @@
 # 验证记录
 
-协议及网络验证日期：2026-10-19；最新软件回归验证日期：2026-10-21。运行环境为相互隔离的 Python 3.14.8 虚拟环境。没有连接或修改用户现有 HA，也没有修改电费、燃气集成或其配置。2026-10-19 通过官方 Core Releases API 核实，当时最新稳定补丁为 [2026.10.2](https://github.com/home-assistant/core/releases/tag/2026.10.2)。
+2026-12-11 核对 Home Assistant 官方稳定通道，最新版为 [Core 2026.12.2](https://github.com/home-assistant/core/releases/tag/2026.12.2)。2026.11 起 `DeviceInfo` 改为数据类，账户设备注册已改用显式字段。重新配置和选项变更各由 HA 安排一次重载。2026.12.2 仍提供本集成使用的 Recorder 外部统计接口及能源面板 `stat_energy_from`、`stat_cost` 配置字段。
+
+当前 [GitHub Actions 测试矩阵](https://github.com/qiqi20020612/ha-handan-water/actions/workflows/test.yml) 覆盖 HA 2026.10.0、2026.10.4、2026.11.3、2026.12.2。2026.10 使用版本匹配的旧测试插件，2026.11 及以上使用同版本的 `pytest-homeassistant`。对照运行使用隔离环境和合成数据。新增加载后重配置和选项保存的重载回归，原实现重配置会重载两次。
+
+以下为 2026-10-19 的协议与网络核查及 2026-10-21 的初次软件回归记录，运行环境为隔离的 Python 3.14.8 虚拟环境。没有连接或修改用户现有 HA，也没有修改电费、燃气集成或其配置。
 
 | HA Core | 精确匹配的测试插件 | 完整测试 |
 | --- | --- | --- |

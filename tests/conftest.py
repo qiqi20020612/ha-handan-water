@@ -15,8 +15,6 @@ from custom_components.handan_water.models import (
     parse_payments,
 )
 
-pytest_plugins = ["pytest_homeassistant_custom_component"]
-
 
 @pytest.fixture
 def load_json():

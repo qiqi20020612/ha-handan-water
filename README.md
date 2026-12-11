@@ -1,8 +1,8 @@
 # 邯郸供水
 
-适配 **Home Assistant 2026.10** 的独立自定义集成，domain：`handan_water`。通过供水户号只读查询账户、水表账单和缴费记录；不需要微信、openid、浏览器或额外 Python 依赖。
+独立的 Home Assistant 自定义集成，最低支持 **2026.10.0**，集成域为 `handan_water`。通过供水户号只读查询账户、水表账单和缴费记录，无需微信、openid、浏览器或额外 Python 依赖。
 
-2026-10-21 已在 HA **2026.10.0、2026.10.1、2026.10.2** 分别通过完整自动化测试，每版 78 项；CI 持续运行这三个版本。v0.1.0 发布说明及准备流程见 [发布说明](docs/RELEASE_NOTES_0.1.0.md)和[发布流程](docs/RELEASING.md)。
+CI 覆盖 HA **2026.10.0、2026.10.4、2026.11.3、2026.12.2**。测试范围、发布说明及准备流程见 [验证记录](docs/VALIDATION.md)、[发布说明](docs/RELEASE_NOTES_0.1.0.md)和[发布流程](docs/RELEASING.md)。
 
 2026-10-19 已用独立客户端实测：200001、200005、200008、200020 均可在不带 Cookie、Authorization、openid、Origin、Referer 的情况下查询提供的账户。HTTPS 探测超时，HTTP 可用；这不保证其他账户和未来服务器策略相同。详细证据见 [协议审查](docs/PROTOCOL.md)，历史处理见 [实现设计](docs/DESIGN.md)。
 
@@ -10,9 +10,17 @@
 
 ## 安装
 
-### HACS 自定义仓库
-
 仓库地址：[qiqi20020612/ha-handan-water](https://github.com/qiqi20020612/ha-handan-water)。公开测试仅保留按已核实协议生成的合成数据，不包含真实账户的标识、用量、读数、金额或交易日期。
+
+### HA 2026.11 及以上 · Marketplace 自定义仓库
+
+1. 打开「设置 → Marketplace」，选择右上角「从链接添加」（Add from link）。
+2. 输入 `https://github.com/qiqi20020612/ha-handan-water`。如果提示连接 GitHub 或选择内容类型，按界面指引操作，类型选「集成」。
+3. 打开「邯郸供水」的仓库页面，选择安装并按提示配置。已有安装可在「设置 → 更新」更新，按提示重启。
+
+从 HACS 升级时，已有自定义仓库与安装会自动迁移到 Marketplace。[官方安装说明](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
+
+### HA 2026.10 · HACS 自定义仓库
 
 1. HACS → 右上角菜单 → 自定义仓库。
 2. 填写 `https://github.com/qiqi20020612/ha-handan-water`，类别选择“集成”。
@@ -45,7 +53,7 @@
 
 ## 能源面板（水资源及费用）
 
-已核对 HA 2026.10.2 的 Recorder、Energy 后端及其对应前端 20260930.4 的水资源配置对话框：支持水量统计及独立累计费用统计；选择外部水量统计时固定单价和单价实体不可用，应使用费用统计。
+HA 2026.12.2 能源面板的水资源配置仍支持外部累计水量统计和独立累计费用统计。选择外部水量统计时，请配对同一水表的费用统计。
 
 1. 保持 HA 原生 Recorder 可用，等待“历史同步状态”为“同步完成”。不需要更改其他集成或 HA 配置。
 2. 在任一水表实体属性中查看“历史水量统计ID”和“历史应收统计ID”。ID 形如 `handan_water:<稳定哈希>_water` / `_cost`，显示名包含对应水表编号。
@@ -75,21 +83,21 @@
 
 ## 常见日志
 
-旧版本若出现 `via_device` 参数弃用警告，请通过 HACS 更新或重新下载 `main` 分支，然后重启 HA。修复版使用账户设备的注册 ID 关联水表，沿用已有设备、实体和历史。官方移除旧参数的计划为 HA 2027.8，见[设备注册表迁移说明](https://contributors.home-assistant.io/blog/2026/08/24/device-registry-follow-up-changes/)。
+旧版本若出现 `via_device` 或 `DeviceInfo` 字典操作的弃用警告，请通过对应版本的 Marketplace 或 HACS 更新集成，并按提示重启 HA。修复版使用官方设备注册接口和账户设备的注册 ID，沿用已有设备、实体和历史。[设备注册表迁移说明](https://contributors.home-assistant.io/blog/2026/08/24/device-registry-follow-up-changes/)、[`DeviceInfo` 数据类说明](https://contributors.home-assistant.io/blog/2026/10/13/device-info-class/)。
 
 ## 本地测试
 
-推荐使用 Python 3.14 最新补丁版本（本地验证 3.14.8）；HA 2026.10 要求至少 3.14.2。公开测试完全使用合成 fixture，不访问供水服务或现有 HA。可用 `python3 scripts/generate_fixtures.py` 重建响应。
+推荐使用 Python 3.14 的最新补丁版本，至少需要 3.14.2。公开测试完全使用合成数据，可用 `python3 scripts/generate_fixtures.py` 重建响应。
 
 ```sh
 python3.14 -m venv .venv
-.venv/bin/python -m pip install -r requirements_test.txt
+.venv/bin/python -m pip install -r requirements_test.txt "pytest-homeassistant==2026.12.2"
 .venv/bin/pytest -q
 .venv/bin/ruff check .
 .venv/bin/ruff format --check .
 ```
 
-默认解析到已验证的最新补丁 2026.10.2。测试其他已支持补丁时，在独立虚拟环境安装 `-r requirements_test.txt "homeassistant==2026.10.0"` 或 `2026.10.1`；解析器会选择与 HA 精确匹配的测试插件，不能强制混装不同版本。
+测试 2026.11.3 时，在独立环境使用 `pytest-homeassistant==2026.11.3`。对于 HA 2026.10，使用 `pytest-homeassistant-custom-component==0.13.371`（2026.10.0）或 `0.13.375`（2026.10.4）。每个环境只安装对应的一个测试插件。[官方测试说明](https://contributors.home-assistant.io/marketplace/guides/testing/)
 
 覆盖精确请求封装、缴费日期逆序、业务码/空数据/结构变化、微信身份缺省、HTTP 风险同意、两表隔离、多账户、配置/重新配置/选项、刷新失败恢复、真实 Recorder 写入与重放、重启基线、疑似补发及读数修订等。具体执行结果见 [验证记录](docs/VALIDATION.md)。
 

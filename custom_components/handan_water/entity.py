@@ -8,17 +8,6 @@ from .coordinator import HandanWaterCoordinator
 from .models import meter_identity
 
 
-def account_device_info(account_key: str) -> dr.DeviceInfo:
-    """Share account metadata with registration before meter entity creation."""
-    return dr.DeviceInfo(
-        identifiers={(DOMAIN, account_key)},
-        name=f"{NAME} 账户 {account_key[:8]}",
-        manufacturer="邯郸供水",
-        model="供水账户",
-        entry_type=dr.DeviceEntryType.SERVICE,
-    )
-
-
 class HandanWaterEntity(CoordinatorEntity[HandanWaterCoordinator]):
     _attr_has_entity_name = True
 
@@ -46,7 +35,7 @@ class HandanWaterEntity(CoordinatorEntity[HandanWaterCoordinator]):
                 serial_number=meter,
             )
         else:
-            self._attr_device_info = account_device_info(account_key)
+            self._attr_device_info = dr.DeviceInfo(identifiers={(DOMAIN, account_key)})
 
     @property
     def available(self) -> bool:

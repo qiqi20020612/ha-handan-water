@@ -11,12 +11,11 @@ from homeassistant.components.recorder.statistics import (
     async_list_statistic_ids,
 )
 from homeassistant.core import CoreState
-from pytest_homeassistant_custom_component.components.recorder.common import (
-    async_recorder_block_till_done,
-)
 
 from custom_components.handan_water.history import History
 from custom_components.handan_water.models import InvalidData, account_identity
+
+from .ha_test_helpers import async_recorder_block_till_done
 
 
 async def test_ledger_rollover_restart_and_revisions(hass, sample):

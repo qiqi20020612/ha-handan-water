@@ -5,7 +5,6 @@ from unittest.mock import patch
 import pytest
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.handan_water.const import (
     CONF_ACCOUNT,
@@ -14,6 +13,8 @@ from custom_components.handan_water.const import (
     DOMAIN,
 )
 from custom_components.handan_water.models import BusinessError, CannotConnect, account_identity
+
+from .ha_test_helpers import MockConfigEntry
 
 ACCOUNT = "00001234"
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
@@ -124,7 +125,7 @@ async def test_reconfigure_identity_and_options(hass):
     )
     with (
         patch("custom_components.handan_water.config_flow.validate_account", return_value="http"),
-        patch.object(hass.config_entries, "async_reload", return_value=True),
+        patch.object(hass.config_entries, "async_reload", return_value=True) as reload,
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], user_input={CONF_ACCOUNT: ACCOUNT, CONF_ALLOW_HTTP: True}
@@ -133,16 +134,20 @@ async def test_reconfigure_identity_and_options(hass):
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_TRANSPORT] == "http"
+    reload.assert_awaited_once_with(entry.entry_id)
     options = await hass.config_entries.options.async_init(entry.entry_id)
     assert options["type"] is FlowResultType.FORM
-    options = await hass.config_entries.options.async_configure(
-        options["flow_id"],
-        user_input={
-            "import_history": False,
-            "query_payments": False,
-            "query_analysis": True,
-            "history_attribute_limit": 6,
-        },
-    )
+    with patch.object(hass.config_entries, "async_reload", return_value=True) as reload:
+        options = await hass.config_entries.options.async_configure(
+            options["flow_id"],
+            user_input={
+                "import_history": False,
+                "query_payments": False,
+                "query_analysis": True,
+                "history_attribute_limit": 6,
+            },
+        )
+        await hass.async_block_till_done()
     assert options["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options["history_attribute_limit"] == 6
+    reload.assert_awaited_once_with(entry.entry_id)

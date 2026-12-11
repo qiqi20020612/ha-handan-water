@@ -12,19 +12,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        homeassistant: ["2026.10.0", "2026.10.1", "2026.10.2"]
+        include:
+          - homeassistant: "2026.10.0"
+            test-plugin: pytest-homeassistant-custom-component==0.13.371
+          - homeassistant: "2026.10.4"
+            test-plugin: pytest-homeassistant-custom-component==0.13.375
+          - homeassistant: "2026.11.3"
+            test-plugin: pytest-homeassistant==2026.11.3
+          - homeassistant: "2026.12.2"
+            test-plugin: pytest-homeassistant==2026.12.2
+            build-candidate: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - run: python -m pip install -r requirements_test.txt "homeassistant==${{ matrix.homeassistant }}"
+      - run: >-
+          python -m pip install -r requirements_test.txt
+          "homeassistant==${{ matrix.homeassistant }}" "${{ matrix.test-plugin }}"
       - name: Show resolved compatibility versions
         run: |
           python - <<'PY'
           from importlib.metadata import version
           print('HA:', version('homeassistant'))
-          print('Test plugin:', version('pytest-homeassistant-custom-component'))
+          print('Test plugin:', '${{ matrix.test-plugin }}')
           PY
       - run: ruff check .
       - run: ruff format --check .
@@ -41,10 +52,10 @@ jobs:
           PY
       - run: pytest -q --cov=custom_components.handan_water --cov-report=term-missing
       - name: Build release candidate
-        if: matrix.homeassistant == '2026.10.2'
+        if: matrix.build-candidate
         run: python scripts/build_release.py
       - uses: actions/upload-artifact@v7
-        if: matrix.homeassistant == '2026.10.2'
+        if: matrix.build-candidate
         with:
           name: release-candidate
           path: |
